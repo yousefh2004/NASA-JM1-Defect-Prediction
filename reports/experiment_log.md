@@ -86,3 +86,39 @@ The results also showed that some features contain many zero values, which shoul
 ### Decision
 
 No transformations or modifications were applied to the dataset. The distribution characteristics will be considered when comparing preprocessing approaches during model development.
+
+## 4. Correlation Analysis
+
+We used Pearson and Spearman correlation methods to examine relationships between the numerical features and the target variable.
+
+### Strong Correlations Between Features
+
+Several feature pairs showed very strong positive correlations:
+
+- `e` and `t`: 1.000
+- `v` and `b`: 0.9997
+- `n` and `total_Op`: 0.9957
+- `n` and `total_Opnd`: 0.9895
+- `v(g)` and `branchCount`: 0.9720
+
+These results indicate that some features may contain overlapping information.
+
+### Correlation with the Target
+
+The strongest Pearson correlations with `defects` were:
+
+- `loc`: 0.2454
+- `branchCount`: 0.2228
+- `uniq_Opnd`: 0.2120
+- `v(g)`: 0.2086
+- `n`: 0.2041
+
+No individual feature showed a particularly strong linear correlation with the target.
+
+### Observations
+
+The results showed substantial correlations among several software metrics. Pearson and Spearman values were also different for some feature pairs, suggesting that not all relationships are strictly linear.
+
+### Decision
+
+No features were removed. All features will be retained for now, and the effect of feature selection will be evaluated later through model comparison.
