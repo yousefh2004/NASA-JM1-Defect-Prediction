@@ -122,3 +122,30 @@ The results showed substantial correlations among several software metrics. Pear
 ### Decision
 
 No features were removed. All features will be retained for now, and the effect of feature selection will be evaluated later through model comparison.
+
+## 5. Data Preprocessing and Train-Test Split
+
+Started preparing the dataset for machine learning experiments.
+
+### Missing Value Handling
+
+- Used median imputation to handle missing values across the numerical features.
+- The dataset contained 25 missing values before imputation.
+- After preprocessing, no missing values remained.
+- All 10,885 records and 21 features were preserved.
+
+### Train-Test Split
+
+The dataset was divided using a stratified 80/20 split with `random_state=42`.
+
+- Training records: 8,708
+- Testing records: 2,177
+- Training class distribution: 80.65% / 19.35%
+- Testing class distribution: 80.66% / 19.34%
+
+### Notes
+
+- Stratification preserved the original target distribution in both subsets.
+- Median imputation and standardization are defined in a reusable preprocessing pipeline.
+- The pipeline has not yet been fitted on the full dataset. It will be fitted using training data only to prevent data leakage.
+- No records or features were removed during this stage.
