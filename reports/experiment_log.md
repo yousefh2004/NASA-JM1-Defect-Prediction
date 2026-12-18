@@ -33,3 +33,28 @@ The dataset contains missing values and a considerable number of duplicate rows.
 
 No changes have been made to the original dataset so far.
 
+## 2. Outlier Analysis
+
+We used the Interquartile Range (IQR) method to identify potential outliers across the numerical features.
+
+### Results
+
+The analysis showed that the percentage of potential outliers varies across features. The highest percentages were found in:
+
+- `t`: 14.51%
+- `e`: 14.51%
+- `lOComment`: 13.39%
+- `ev(g)`: 12.60%
+- `locCodeAndComment`: 12.03%
+
+On the other hand, `uniq_Op` had the lowest percentage at approximately 0.84%.
+
+### Observations
+
+Some features contain a relatively high number of values outside the IQR boundaries. This does not necessarily mean these values are incorrect, as they may represent software modules with higher complexity or size.
+
+The `locCodeAndComment` feature also has an IQR range of zero because its first and third quartiles are both zero.
+
+### Decision
+
+No outliers were removed or modified. Their effect will be considered during preprocessing and model comparison.
