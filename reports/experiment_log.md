@@ -58,3 +58,31 @@ The `locCodeAndComment` feature also has an IQR range of zero because its first 
 ### Decision
 
 No outliers were removed or modified. Their effect will be considered during preprocessing and model comparison.
+
+## 3. Feature Distribution Analysis
+
+We analyzed the numerical distributions of all 21 features using descriptive statistics and skewness.
+
+### Results
+
+All 21 features showed positive skewness, indicating that their distributions are concentrated toward lower values with longer tails toward higher values.
+
+The highest skewness values were observed in:
+
+- `e`: 46.21
+- `t`: 46.21
+- `locCodeAndComment`: 22.31
+- `iv(g)`: 21.48
+- `lOCode`: 17.63
+
+Several features also contained a considerable percentage of zero values. For example, `locCodeAndComment` had approximately 87.97% zero values, while `lOComment` had 66.90%.
+
+### Observations
+
+The mean was noticeably higher than the median for many features, supporting the presence of right-skewed distributions.
+
+The results also showed that some features contain many zero values, which should be considered when selecting suitable preprocessing techniques.
+
+### Decision
+
+No transformations or modifications were applied to the dataset. The distribution characteristics will be considered when comparing preprocessing approaches during model development.
