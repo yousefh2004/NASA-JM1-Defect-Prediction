@@ -122,3 +122,92 @@ The results showed substantial correlations among several software metrics. Pear
 ### Decision
 
 No features were removed. All features will be retained for now, and the effect of feature selection will be evaluated later through model comparison.
+
+## 5. Data Preprocessing and Train-Test Split
+
+Started preparing the dataset for machine learning experiments and investigating potential data leakage caused by repeated feature patterns.
+
+### 5.1 Initial Preprocessing
+
+A reusable scikit-learn preprocessing pipeline was created using:
+
+- `SimpleImputer(strategy="median")` to handle missing numerical values.
+- `StandardScaler()` to standardize numerical features.
+
+The pipeline is fitted on the training data only. The fitted pipeline is then used to transform both training and testing data.
+
+After preprocessing:
+
+- Training data contains 8,708 records and 21 features.
+- Testing data contains 2,177 records and 21 features.
+- No missing values remain in either processed subset.
+- All 21 features are retained.
+
+### 5.2 Initial Stratified Split and Leakage Investigation
+
+An initial stratified 80/20 split was performed using `train_test_split`.
+
+A subsequent investigation identified repeated feature groups appearing in both training and testing sets:
+
+- Overlapping feature groups: 299
+- Test records belonging to overlapping groups: 501
+- Percentage of test records with training overlap: 23.01%
+
+This indicated a potential data leakage problem because records with identical feature values could appear in both subsets.
+
+### 5.3 Group-Aware Train-Test Split
+
+To address this issue, the splitting strategy was changed to `StratifiedGroupKFold` with:
+
+- `n_splits=5`
+- `shuffle=True`
+- `random_state=42`
+
+Feature groups were created using identical input feature values. Each group was kept entirely within either the training or testing subset.
+
+The first fold was selected as the fixed holdout split.
+
+**Final split results:**
+
+| Split | Records | Class 0 | Class 1 |
+|---|---:|---:|---:|
+| Training | 8,708 | 80.65% | 19.35% |
+| Testing | 2,177 | 80.66% | 19.34% |
+
+The split preserved approximately the original class distribution while maintaining an 80/20 division.
+
+### 5.4 Final Leakage Check
+
+The updated split was evaluated by comparing feature groups across the training and testing subsets.
+
+Results:
+
+- Unique feature groups in training: 7,068
+- Unique feature groups in testing: 1,756
+- Overlapping feature groups: 0
+- Training records belonging to overlapping groups: 0
+- Testing records belonging to overlapping groups: 0
+- Test records with training overlap: 0%
+
+The group-aware split successfully eliminated overlap between identical feature groups in the training and testing sets.
+
+### 5.5 Conflicting Labels
+
+The investigation also identified 88 feature groups containing identical feature values but different target labels.
+
+These groups were retained rather than removed. The group-aware split ensures that each such group stays within a single subset.
+
+In the selected split:
+
+- 69 conflicting groups were assigned to training.
+- 19 conflicting groups were assigned to testing.
+- 641 training records belonged to conflicting groups.
+- 248 testing records belonged to conflicting groups.
+
+This remains a limitation of the dataset because identical input features can have different defect labels.
+
+### Decision
+
+The group-aware stratified split was selected as the final holdout strategy because it prevents identical feature groups from appearing in both training and testing data while maintaining a similar class distribution.
+
+No records or features were removed during this stage. The test set will remain reserved for final model evaluation and will not be used for model selection or hyperparameter tuning.
