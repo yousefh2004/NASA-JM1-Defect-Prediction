@@ -17,6 +17,17 @@ disagreements occur at exact distance ties caused by duplicate modules within th
 training data; there were no differences outside ties. The scratch implementation
 is therefore correct. It is about 60–180x slower because it loops in Python.
 
+### 4.2 Baselines and Classifier Comparison
+Six classifiers were compared with two baselines using 5-fold StratifiedGroupKFold
+cross-validation on the training set; preprocessing was refitted inside every fold.
+The most-frequent baseline reaches 80.65% accuracy but 0% recall, which shows why
+ROC-AUC and PR-AUC are used as the main metrics. All six models beat the baselines
+(ROC-AUC 0.57–0.73 vs 0.50; PR-AUC 0.24–0.41 vs 0.19). Random Forest (0.726),
+SVM (0.720) and Logistic Regression (0.719) lead, but their differences are within
+one fold standard deviation. The untuned Decision Tree (train 0.999 / validation
+0.570) and KNN with k=5 (gap 0.19) clearly overfit, which motivates tuning.
+Full table: `results/tables/exp0_default_models.csv`.
+
 ## 5. Controlled Experiments
 
 ## 6. Final Evaluation and Error Analysis
