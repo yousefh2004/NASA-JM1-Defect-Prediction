@@ -3,7 +3,20 @@
 ## 1. Problem and Decision
 
 ## 2. Data
+JM1 comes from the NASA Metrics Data Program (PROMISE repository) and describes 10,885
+modules (C functions) of a real-time ground system with 21 static code metrics: McCabe
+complexity measures, Halstead measures and line counts (full definitions in
+`docs/data_dictionary.md`). The target `defects` marks modules with at least one
+reported defect: 2,106 modules (19.35%), so the classes are imbalanced.
 
+Data checks found that the file header is unreliable: it claims there are no missing
+values (25 exist in 5 records) and swaps the class counts. Six features are near-exact
+formulas of others (e.g. `t = e/18`, `b = v/3000`), which explains correlations of up
+to 1.000. In addition, 1,333 modules (12.2%) report all Halstead metrics as 0 despite
+a median of 30 lines of code, which indicates failed metric extraction; these modules
+have a higher defect rate (24.4% vs 18.6%). All features are right-skewed (skewness
+up to 46) and IQR flags up to 14.5% of values as outliers; outliers were kept because
+large modules are genuine.
 ## 3. Preprocessing and Leakage Prevention
 
 ## 4. Models
