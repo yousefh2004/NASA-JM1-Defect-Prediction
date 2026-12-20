@@ -248,3 +248,53 @@ The scratch KNN is verified. scikit-learn's KNN will be used in the larger exper
 for speed; the scratch version is kept for verification and manual tracing
 (`src/trace_knn.py`).
 
+
+## 7. Baseline and Default Classifier Comparison
+
+### Setup
+- Models: two baselines (most frequent, stratified random) and six classifiers
+  (KNN k=5, Gaussian Naive Bayes, Gini Decision Tree, Random Forest 200 trees,
+  Logistic Regression, RBF SVM), all with default settings.
+- `class_weight="balanced"` for Decision Tree, Random Forest, Logistic Regression and SVM.
+- Each model is a Pipeline (median imputation → standard scaling → classifier),
+  evaluated with 5-fold StratifiedGroupKFold on the training set only (seed 42).
+- The test set was not used.
+
+### Results (mean of 5 validation folds)
+
+| Model | Accuracy | Precision | Recall | F1 | ROC-AUC | PR-AUC | Train ROC-AUC | Gap |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Baseline (most frequent) | 0.8065 | 0.0000 | 0.0000 | 0.0000 | 0.5000 | 0.1935 | 0.5000 | 0.0000 |
+| Baseline (stratified) | 0.6831 | 0.1902 | 0.1958 | 0.1930 | 0.4979 | 0.1929 | 0.5053 | 0.0075 |
+| KNN | 0.7803 | 0.3994 | 0.2516 | 0.3075 | 0.6631 | 0.3110 | 0.8568 | 0.1937 |
+| Naive Bayes | 0.8035 | 0.4823 | 0.2089 | 0.2913 | 0.6901 | 0.3620 | 0.6911 | 0.0010 |
+| Decision Tree | 0.7229 | 0.3032 | 0.3223 | 0.3116 | 0.5697 | 0.2356 | 0.9991 | 0.4294 |
+| Random Forest | 0.7789 | 0.4263 | 0.4071 | 0.4161 | 0.7255 | 0.4083 | 0.9965 | 0.2709 |
+| Logistic Regression | 0.7135 | 0.3524 | 0.5745 | 0.4368 | 0.7187 | 0.4058 | 0.7236 | 0.0049 |
+| SVM | 0.7170 | 0.3561 | 0.5721 | 0.4390 | 0.7195 | 0.3685 | 0.7400 | 0.0205 |
+
+### Observations
+- The most-frequent baseline reaches 80.65% accuracy while detecting no defective
+  module, confirming that accuracy alone is not a valid metric here.
+- All six classifiers outperform both baselines on ROC-AUC and PR-AUC.
+- Random Forest, SVM and Logistic Regression are close (0.719–0.726 ROC-AUC);
+  differences are smaller than the fold standard deviation (~0.012).
+- The unrestricted Decision Tree overfits strongly (train 0.999, validation 0.570).
+- KNN with k=5 also overfits (gap 0.19).
+- Naive Bayes and Logistic Regression show almost no gap (high-bias models).
+- Recall at the default 0.5 threshold ranges from 0.21 (Naive Bayes) to 0.57
+  (Logistic Regression), so the threshold must be chosen from error costs later.
+
+### Reproducibility note
+On a second computer KNN gave ROC-AUC 0.6635 and PR-AUC 0.3104 (here: 0.6631 / 0.3110);
+accuracy, precision, recall and F1 were identical, and every other model matched exactly.
+Cause: duplicate modules create exact distance ties at the k-th neighbour, and small
+floating-point differences between CPUs change which tied neighbour is used. Changing
+only the neighbour-search algorithm (brute vs kd_tree) on one machine produces a
+similar shift (0.6635 → 0.6644). The difference (≈0.0004) is far below the fold
+standard deviation (0.021) and does not affect any conclusion.
+
+### Decision
+No model is selected yet. Decision Tree depth and KNN's k will be tuned in the
+hyperparameter experiment; Random Forest, Logistic Regression and SVM remain the
+main candidates.
