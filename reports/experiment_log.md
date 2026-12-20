@@ -298,3 +298,57 @@ standard deviation (0.021) and does not affect any conclusion.
 No model is selected yet. Decision Tree depth and KNN's k will be tuned in the
 hyperparameter experiment; Random Forest, Logistic Regression and SVM remain the
 main candidates.
+
+## 8. Experiment 1 — Raw vs Scaled Features
+
+### Question
+Do distance-based models (KNN, RBF SVM) depend on feature scaling, and why?
+
+### Setup
+- Feature versions: raw (median imputation only), standard (imputation + z-score),
+  log + standard (imputation + log1p + z-score; all features are >= 0).
+- Models: KNN from scratch (k=5), scikit-learn KNN (k=5), RBF SVM (balanced),
+  and a Decision Tree (depth 5) as a control that should not depend on scale.
+- Same 5 StratifiedGroupKFold folds on the training set for every model (seed 42);
+  preprocessing fitted on the fit part of each fold only. Test set not used.
+
+### Results (mean of 5 validation folds)
+
+| Model | Features | ROC-AUC | PR-AUC | Recall | F1 |
+|---|---|---:|---:|---:|---:|
+| KNN scratch | raw | 0.6195 | 0.2598 | 0.1840 | 0.2389 |
+| KNN scratch | standard | 0.6613 | 0.3075 | 0.2516 | 0.3059 |
+| KNN scratch | log + standard | 0.6671 | 0.3034 | 0.2451 | 0.3035 |
+| KNN scikit-learn | raw | 0.6209 | 0.2608 | 0.1840 | 0.2390 |
+| KNN scikit-learn | standard | 0.6635 | 0.3104 | 0.2516 | 0.3075 |
+| KNN scikit-learn | log + standard | 0.6676 | 0.3037 | 0.2451 | 0.3035 |
+| SVM (RBF) | raw | 0.6272 | 0.3197 | 0.2653 | 0.3250 |
+| SVM (RBF) | standard | 0.7195 | 0.3685 | 0.5721 | 0.4390 |
+| SVM (RBF) | log + standard | 0.7251 | 0.3686 | 0.6368 | 0.4412 |
+| Decision Tree (control) | raw | 0.7061 | 0.3558 | 0.6967 | 0.4192 |
+| Decision Tree (control) | standard | 0.7061 | 0.3558 | 0.6967 | 0.4192 |
+| Decision Tree (control) | log + standard | 0.7062 | 0.3559 | 0.6967 | 0.4192 |
+
+Additional check (raw KNN, ROC-AUC): all 21 features 0.6209; only the 8 largest-scale
+features (`e`, `t`, `v`, `n`, `total_Op`, `total_Opnd`, `loc`, `lOCode`) 0.6247.
+
+### Observations
+- Feature standard deviations range from 0.153 (`l`) to 431,358 (`e`), a ratio of
+  about 2.8 million, so raw Euclidean distances are dominated by a few large features.
+- Raw KNN with only the 8 largest-scale features performs the same as with all 21:
+  without scaling, the other 13 features contribute nothing.
+- Standardization improves KNN (0.62 → 0.66) and SVM strongly (0.63 → 0.72;
+  recall 0.27 → 0.57). SVM gains more because its RBF kernel width (`gamma="scale"`)
+  is derived from the overall feature variance, which raw `e` dominates.
+- log + standard gives a further small gain (SVM 0.7251, recall 0.64) by compressing
+  the long right tails of the skewed features.
+- The Decision Tree is unaffected (0.7061 / 0.7061 / 0.7062): scaling and log are
+  monotonic, so the tree finds the same splits. The 0.0001 change comes from split
+  thresholds placed at midpoints, which differ between raw and log space.
+- The scratch KNN reproduces the scikit-learn pattern; small AUC differences are the
+  distance ties documented in section 6.
+
+### Decision
+Distance-based models must use scaled features. Standard scaling stays the default
+in the pipeline; log + standard is kept as a candidate preprocessing option to be
+compared during hyperparameter tuning.

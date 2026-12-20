@@ -29,6 +29,16 @@ one fold standard deviation. The untuned Decision Tree (train 0.999 / validation
 Full table: `results/tables/exp0_default_models.csv`.
 
 ## 5. Controlled Experiments
+### 5.1 Experiment 1 — Raw vs Scaled Features
+Raw feature standard deviations range from 0.153 (`l`) to 431,358 (`e`). With raw
+inputs, Euclidean distance is dominated by a few large-scale features: KNN using
+only the 8 largest-scale features scores the same ROC-AUC (0.625) as with all 21
+(0.621). Standardization improves KNN from 0.621 to 0.664 and the RBF SVM from 0.627
+to 0.720 (recall 0.27 → 0.57); adding a log1p transform before scaling helps further
+(SVM 0.725, recall 0.64) by compressing the skewed tails. A depth-5 Decision Tree,
+used as a control, is unchanged (0.706) because monotonic transformations do not change
+its splits. The scratch KNN shows the same pattern as scikit-learn's.
+Table: `results/tables/exp1_scaling.csv`.
 
 ## 6. Final Evaluation and Error Analysis
 
