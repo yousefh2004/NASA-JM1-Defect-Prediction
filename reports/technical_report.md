@@ -53,6 +53,18 @@ used as a control, is unchanged (0.706) because monotonic transformations do not
 its splits. The scratch KNN shows the same pattern as scikit-learn's.
 Table: `results/tables/exp1_scaling.csv`.
 
+### 5.2 Experiment 2 — Feature Subset vs PCA
+Three reductions were compared with all 21 features, each fitted inside the
+cross-validation pipeline. Removing the six derived features (`t`, `e`, `b`, `v`, `n`,
+`branchCount`) kept every model within ±0.005 ROC-AUC (Random Forest 0.726 → 0.730)
+with 29% fewer inputs. A mutual-information filter (top 10) reduced Random Forest to
+0.693 and Naive Bayes to 0.652, because it ranks features one at a time and selected
+seven near-copies of module size while discarding complementary complexity and
+comment features. PCA (8 components, 95.7% of the variance) lowered all models except
+KNN, since maximum-variance directions are not the most discriminative ones.
+The redundancy-pruned 15-feature set is used in the remaining experiments.
+Table: `results/tables/exp2_feature_selection.csv`.
+
 ## 6. Final Evaluation and Error Analysis
 
 ## 7. Application
