@@ -1,0 +1,159 @@
+
+======================================================================
+STAGE 1 - structural checks on the full dataset
+======================================================================
+Rows: 10885,  input features: 21
+Features: ['loc', 'v(g)', 'ev(g)', 'iv(g)', 'n', 'v', 'l', 'd', 'i', 'e', 'b', 't', 'lOCode', 'lOComment', 'lOBlank', 'locCodeAndComment', 'uniq_Op', 'uniq_Opnd', 'total_Op', 'total_Opnd', 'branchCount']
+
+Defective modules: 2106 (19.3%)  |  clean modules: 8779 (80.7%)
+-> imbalanced: a model that always says 'clean' gets 80.7% accuracy and catches ZERO defects.
+
+Rows with missing values: 5
+Missing values per column (only columns that have some):
+uniq_Op        5
+uniq_Opnd      5
+total_Op       5
+total_Opnd     5
+branchCount    5
+
+Exact duplicate rows (features + label): 1973 (18.1% of the data)
+Feature combinations that appear with BOTH labels: 88 (covering 889 rows)
+-> the same module measurements are labelled 'defect' and 'no defect'.
+   No model can be right on both, so these rows put a ceiling on accuracy.
+
+Rows where loc (lines of code) is NOT a whole number: 1
+   loc  v(g)    n    v  defects
+0  1.1   1.4  1.3  1.3        0
+
+Rows where ALL 21 metrics are exactly 1: 1 (defect rate among them: 100.0%)
+Columns with negative values: none
+
+Rows with n = 0 (no operators/operands) but loc > 0: 1333 (12.2%).  Their loc goes up to 1129 and v(g) up to 128.
+   defect rate among them: 24.4% vs 18.6% for the rest
+-> these zeros are HIDDEN MISSING VALUES in all Halstead columns (n, v, l, d, i, e, b, t, uniq_*, total_*) and lOCode.
+
+If we drop NaN rows + impossible loc rows + exact duplicates: 10885 -> 8906 rows, defect rate 22.5%
+
+======================================================================
+STAGE 2 - provisional cleaning and stratified split
+======================================================================
+Provisional rules (the final rules are decided after this analysis):
+  1. drop rows with missing values
+  2. drop rows with impossible (non-integer) loc
+  3. drop exact duplicate rows BEFORE splitting
+     (otherwise copies of the same row can land in train AND test = leakage)
+
+Train: 7124 rows (22.5% defects)  |  Test: 1782 rows (22.5% defects)
+From here on, ONLY the training part is analysed.
+
+(For comparison) WITHOUT de-duplication, 488 of 2176 test rows (22.4%) would have an identical copy in the training set.
+
+======================================================================
+STAGE 3 - statistics on the TRAINING set only
+======================================================================
+Range and skewness of each feature (skew > 1 = long right tail):
+                   min      50%          max  skewness
+loc                1.0    28.00      3442.00     14.66
+v(g)               1.0     4.00       470.00     13.75
+ev(g)              1.0     1.00       165.00      7.79
+iv(g)              1.0     2.00       385.00     17.25
+n                  0.0    64.00      8441.00      9.81
+v                  0.0   302.03     80843.08     14.76
+l                  0.0     0.07         1.00      2.34
+d                  0.0    11.29       418.20      5.72
+i                  0.0    25.32       569.78      5.10
+e                  0.0  3478.34  31079782.27     44.77
+b                  0.0     0.10        26.95     14.76
+t                  0.0   193.24   1726654.57     44.77
+lOCode             0.0    16.00      2824.00     17.26
+lOComment          0.0     0.00       206.00      7.42
+lOBlank            0.0     3.00       447.00     13.22
+locCodeAndComment  0.0     0.00       108.00     21.01
+uniq_Op            0.0    12.00       411.00     12.31
+uniq_Opnd          0.0    13.00      1026.00     13.09
+total_Op           0.0    38.00      5420.00     10.67
+total_Opnd         0.0    25.00      3021.00      8.72
+branchCount        1.0     7.00       826.00     11.33
+
+Strongly skewed features (skew > 2): ['loc', 'v(g)', 'ev(g)', 'iv(g)', 'n', 'v', 'l', 'd', 'i', 'e', 'b', 't', 'lOCode', 'lOComment', 'lOBlank', 'locCodeAndComment', 'uniq_Op', 'uniq_Opnd', 'total_Op', 'total_Opnd', 'branchCount']
+-> most modules are small, a few are huge. A log transform (log1p) is worth testing.
+-> scales differ enormously: max of 'e' = 31,079,782 vs max of 'ev(g)' = 165. Distance-based models need scaling.
+
+IQR outliers per feature (train):
+          feature  iqr_outliers  pct
+                t          1022 14.3
+                e          1022 14.3
+locCodeAndComment          1001 14.1
+        lOComment           866 12.2
+            ev(g)           766 10.8
+                v           756 10.6
+                b           750 10.5
+                n           699  9.8
+       total_Opnd           694  9.7
+         total_Op           678  9.5
+          lOBlank           667  9.4
+           lOCode           641  9.0
+              loc           598  8.4
+             v(g)           561  7.9
+      branchCount           543  7.6
+        uniq_Opnd           496  7.0
+            iv(g)           478  6.7
+                l           476  6.7
+                i           447  6.3
+                d           397  5.6
+          uniq_Op            69  1.0
+-> in skewed data the IQR rule flags many real, large modules as 'outliers'.
+   Big modules are exactly where defects hide, so they should NOT be deleted.
+
+Defect rate by module size (loc quintiles, train):
+                defect_rate  modules
+loc                                 
+(0.999, 13.0]         0.111     1466
+(13.0, 22.0]          0.147     1436
+(22.0, 35.0]          0.183     1412
+(35.0, 67.0]          0.256     1405
+(67.0, 3442.0]        0.436     1405
+
+ROC-AUC of each feature on its own (0.5 = useless, 1.0 = perfect):
+loc                  0.681
+iv(g)                0.638
+v(g)                 0.636
+branchCount          0.636
+l                    0.626
+lOBlank              0.613
+lOCode               0.600
+b                    0.597
+uniq_Opnd            0.596
+v                    0.596
+total_Op             0.595
+n                    0.594
+total_Opnd           0.592
+t                    0.590
+e                    0.590
+i                    0.584
+ev(g)                0.583
+lOComment            0.581
+uniq_Op              0.580
+d                    0.572
+locCodeAndComment    0.553
+-> no single feature is near 1.0, so there is no obvious leaking feature;
+   but no feature is strong alone either: defects are hard to predict from size metrics.
+
+Feature pairs with |Spearman r| > 0.9: 46
+                 v(g) ~ branchCount        r = 1.0
+                    n ~ v                  r = 1.0
+                    n ~ d                  r = 0.92
+                    n ~ e                  r = 0.99
+                    n ~ b                  r = 1.0
+                    n ~ t                  r = 0.99
+                    n ~ lOCode             r = 0.96
+                    n ~ uniq_Opnd          r = 0.94
+                    n ~ total_Op           r = 1.0
+                    n ~ total_Opnd         r = 0.99
+                    v ~ d                  r = 0.92
+                    v ~ e                  r = 0.99
+                    v ~ b                  r = 1.0
+                    v ~ t                  r = 0.99
+                    v ~ lOCode             r = 0.97
+-> many features are almost copies of each other (Halstead metrics are
+   computed from the same 4 counts). Feature selection / PCA should help.

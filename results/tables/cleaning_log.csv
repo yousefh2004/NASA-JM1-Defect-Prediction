@@ -1,0 +1,7 @@
+step,rows_after,change
+loaded,10885,
+drop rows with explicit NaN,10880,-5
+"drop impossible rows (loc not integer, all metrics = 1)",10878,-2
+drop exact duplicates,8905,-1973
+hidden zeros -> NaN + flag column,8905,971 rows flagged
+kept: metric combinations with both labels,8905,88 groups

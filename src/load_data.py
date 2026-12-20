@@ -1,11 +1,11 @@
-
 from scipy.io import arff
 import pandas as pd
 
+from config import DATA_PATH
 
-def load_dataset():
-    file_path = "data/jm1.arff"
 
+def load_dataset(file_path=DATA_PATH):
+    # absolute path from config.py -> works from any working directory
     data, metadata = arff.loadarff(file_path)
 
     df = pd.DataFrame(data)
