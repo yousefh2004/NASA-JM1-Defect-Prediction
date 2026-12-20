@@ -211,3 +211,40 @@ This remains a limitation of the dataset because identical input features can ha
 The group-aware stratified split was selected as the final holdout strategy because it prevents identical feature groups from appearing in both training and testing data while maintaining a similar class distribution.
 
 No records or features were removed during this stage. The test set will remain reserved for final model evaluation and will not be used for model selection or hyperparameter tuning.
+
+
+
+
+## 6. KNN Implemented from Scratch
+
+### Implementation
+`src/knn_scratch.py` implements KNN with NumPy only: Euclidean distance, the k nearest
+training rows (stable sort), defect probability = share of defective neighbours,
+prediction = defective if that share is above 0.5.
+
+### Verification against scikit-learn
+Same inputs for both: the training set was split once more with StratifiedGroupKFold
+(seed 42) into 6,966 fit rows and 1,742 validation rows; median imputation and
+standard scaling were fitted on the fit rows only. The test set was not used.
+scikit-learn used `KNeighborsClassifier(algorithm="brute")`.
+
+| k | Same prediction | Rows with distance tie | Differences outside ties | Max probability difference |
+|---|---:|---:|---:|---:|
+| 1 | 99.25% | 200 | 0 | 1.0000 |
+| 3 | 99.14% | 373 | 0 | 1.0000 |
+| 5 | 99.25% | 372 | 0 | 0.8000 |
+| 15 | 100.00% | 379 | 0 | 0.2000 |
+| 51 | 100.00% | 417 | 0 | 0.0588 |
+
+### Observations
+- Every disagreement occurs where the k-th and (k+1)-th neighbours are at exactly the
+  same distance. Duplicate modules remain inside the training set, so such ties are
+  common; each implementation picks a different but equally valid neighbour.
+- Outside ties, the two implementations agree on every row, so the implementation is correct.
+- The scratch version is about 60–180x slower (Python loop vs compiled code).
+
+### Decision
+The scratch KNN is verified. scikit-learn's KNN will be used in the larger experiments
+for speed; the scratch version is kept for verification and manual tracing
+(`src/trace_knn.py`).
+
