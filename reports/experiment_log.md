@@ -668,3 +668,33 @@ is used. It is evaluated once on the test set in Experiment 4b.
 ### Decision
 The application warns when inputs are outside the training range and states that
 the threshold is calibrated for JM1-style measurements only.
+
+## 16. Application — Streamlit Decision-Support Tool
+
+### Setup
+- `app.py` (run with `python -m streamlit run app.py`). It loads the final model from
+  `models/final_model.joblib`, or trains and saves it on first start if the file is
+  missing (the file is not tracked by Git).
+- The user enters the 15 model features of one module (pre-filled with training
+  medians); the derived features are not requested.
+
+### Design decisions
+- The output is a **risk score**, not a probability, because the reliability curve in
+  section 14 shows the scores are not calibrated. Next to it the app reports how many
+  training modules with a similar score (±0.05, out-of-fold scores from section 13)
+  were actually defective, and the module's rank among all training modules.
+- The decision uses the threshold fixed in section 13 (0.362).
+- Automatic warnings, each based on an experiment: values outside the training range
+  (size shift, section 15), all Halstead metrics 0 (extraction error, section 9) and
+  modules under 15 lines (most missed defects, section 14).
+- A limitations section reads the test recall and precision from
+  `exp4b_final_model.json` instead of hard-coding them.
+
+### Checks
+| Input | Risk score | Decision | Similar training modules defective | Warnings |
+|---|---:|---|---:|---|
+| Training median module | 0.463 | Flag for review | 20% (1,508 modules) | none |
+| Small module (loc 5, v(g) 1) | 0.159 | No flag | 6% (1,200 modules) | small module |
+| loc 5,000, all Halstead 0 | 0.583 | Flag for review | — | outside range (`loc`); Halstead all 0 |
+
+A cold start without the saved model retrained it and gave the same score (0.463).

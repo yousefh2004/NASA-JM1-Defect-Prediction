@@ -135,6 +135,18 @@ because the threshold is tied to JM1's absolute sizes. The threshold must theref
 re-selected before the model is used on another project.
 
 ## 7. Application
+## 7. Application
+A Streamlit application (`app.py`) supports one decision: whether a module should be
+prioritised for review. The user enters the 15 model features of a module, pre-filled
+with training medians. The app shows a risk score, the fixed threshold (0.362) and the
+module's rank among training modules. Because the scores are not calibrated (Section
+6.2), it does not present them as probabilities; instead it reports how often training
+modules with a similar score were actually defective (for example, 20% of the 1,508
+training modules scoring 0.41–0.51, against a base rate of 19%). Warnings, each derived
+from an experiment, appear when inputs lie outside the training range (Section 6.4),
+when all Halstead metrics are zero (Section 2) or when the module has fewer than 15 lines
+(Section 6.3). A limitations section states the test recall and precision and that the
+threshold must be re-selected before the tool is used on another project.
 
 ## 8. Limitations
 
