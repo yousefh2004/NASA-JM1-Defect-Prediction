@@ -1,0 +1,5 @@
+rule,threshold,precision,recall,f1,flagged_share,tp,fp,fn,tn,cost,cost_per_module
+chosen (validation),0.3622,0.2653,0.772,0.3949,0.5627,325,900,96,856,1380,0.6339
+default 0.5,0.5,0.3524,0.5986,0.4437,0.3284,252,463,169,1293,1308,0.6008
+flag nothing,inf,0.0,0.0,0.0,0.0,0,0,421,1756,2105,0.9669
+flag everything,-inf,0.1934,1.0,0.3241,1.0,421,1756,0,0,1756,0.8066
