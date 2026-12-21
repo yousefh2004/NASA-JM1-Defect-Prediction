@@ -65,6 +65,16 @@ KNN, since maximum-variance directions are not the most discriminative ones.
 The redundancy-pruned 15-feature set is used in the remaining experiments.
 Table: `results/tables/exp2_feature_selection.csv`.
 
+### 5.3 Experiment 3a — Underfitting and Overfitting
+Validation curves (5-fold group CV, 15 features) show both failure modes
+(`results/figures/exp3_validation_curves.png`). KNN with k = 1 reaches 0.965 training
+but only 0.601 validation ROC-AUC (overfitting); validation peaks at k = 201 (0.716)
+and both scores decline for larger k (underfitting, 0.701 at k = 1,601). A Decision
+Tree underfits at depth 1 (0.661), is best at depth 4 (0.714) and overfits at depth 25
+(training 0.999, validation 0.583). Logistic Regression shows a train–validation gap
+below 0.004 at every setting: as a high-bias model it cannot overfit here, and strong
+regularization (alpha = 100,000) only lowers both scores to 0.688. The untuned
+defaults compared in Section 4.2 (k = 5, unlimited depth) lay in the overfitting region.
 ## 6. Final Evaluation and Error Analysis
 
 ## 7. Application
