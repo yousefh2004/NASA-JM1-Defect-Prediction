@@ -75,6 +75,18 @@ Tree underfits at depth 1 (0.661), is best at depth 4 (0.714) and overfits at de
 below 0.004 at every setting: as a high-bias model it cannot overfit here, and strong
 regularization (alpha = 100,000) only lowers both scores to 0.688. The untuned
 defaults compared in Section 4.2 (k = 5, unlimited depth) lay in the overfitting region.
+
+### 5.4 Experiment 3b — Hyperparameter Tuning
+Grid search with 5-fold group CV on the training set (`refit=False`, test set untouched)
+tuned all six classifiers. Random Forest reached the highest validation ROC-AUC
+(0.743; max_depth 10, min_samples_leaf 5), followed by SVM (0.725; C 10, gamma 0.003)
+and distance-weighted KNN (0.725; k = 201). Tuning helped most where the defaults
+overfitted: the Decision Tree rose from 0.579 to 0.718 and KNN from 0.664 to 0.725,
+while Logistic Regression was unchanged (0.719). A first grid placed the SVM and Naive
+Bayes optima on the edge of their ranges; the ranges were widened and the reported
+optima lie inside them. The top three models differ by less than 0.02, about twice the
+fold standard deviation, so the final choice is made in Section 6 using error costs.
+
 ## 6. Final Evaluation and Error Analysis
 
 ## 7. Application
