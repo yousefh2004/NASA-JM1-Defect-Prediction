@@ -472,3 +472,50 @@ overfitting?
 ### Decision
 Search ranges for the hyperparameter tuning step: KNN k around 25–401, Decision
 Tree depth 2–8, Logistic Regression alpha 0.1–100.
+
+## 12. Experiment 3b — Hyperparameter Tuning
+
+### Question
+Which hyperparameters maximise validation ROC-AUC for each classifier, and how much
+does tuning improve on the defaults?
+
+### Setup
+- 15 features, pipeline from `src/features.py`; training set only, test set not used.
+- `GridSearchCV` with 5-fold StratifiedGroupKFold (seed 42), ROC-AUC,
+  `return_train_score=True`, `refit=False`. Defaults evaluated on the same folds.
+- Search ranges based on the validation curves (section 11).
+- Outputs: `results/tables/exp3b_tuning_summary.csv`, `exp3b_tuning_all.csv`
+  (every combination) and `exp3b_best_params.json` (used by later steps).
+
+### Results (validation ROC-AUC)
+
+| Model | Combinations | Default | Tuned | Std | Train | Improvement | Best parameters |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Random Forest | 32 | 0.7305 | 0.7428 | 0.0089 | 0.8961 | +0.0123 | max_depth 10, max_features sqrt, min_samples_leaf 5 |
+| SVM | 25 | 0.7185 | 0.7248 | 0.0089 | 0.7306 | +0.0063 | C 10, gamma 0.003 |
+| KNN | 16 | 0.6638 | 0.7248 | 0.0110 | 0.9991 | +0.0609 | k 201, weights distance |
+| Logistic Regression | 5 | 0.7186 | 0.7187 | 0.0124 | 0.7216 | +0.0001 | alpha 10 |
+| Decision Tree | 30 | 0.5790 | 0.7184 | 0.0120 | 0.7404 | +0.1394 | max_depth 4, min_samples_leaf 100 |
+| Naive Bayes | 9 | 0.6923 | 0.7004 | 0.0142 | 0.7008 | +0.0081 | var_smoothing 1 |
+
+### Unsuccessful first grid
+The first grid put the SVM optimum on the edge (gamma = 0.01, the smallest value,
+0.7242) and the Naive Bayes optimum on the edge (var_smoothing = 0.1, the largest
+value, 0.6947). Both ranges were widened; the optima moved inside the grid
+(SVM 0.7248, Naive Bayes 0.7004; var_smoothing 3 gives 0.6984).
+
+### Observations
+- Random Forest is best (0.743). Its train–validation gap (0.15) is the largest
+  among the tuned models apart from KNN, but its validation score is still the highest.
+- The Decision Tree gains most (+0.139): the unlimited-depth default overfits.
+- KNN gains +0.061 with k = 201. Its training score of 0.999 is an artefact of
+  distance weighting (every training point is its own neighbour at distance 0)
+  and is not evidence of overfitting.
+- SVM has a ridge of near-equal settings with roughly constant C × gamma.
+- The top three models are within 0.02 with fold std ≈ 0.009. The best grid score
+  is slightly optimistic because it is the maximum over many settings; the final,
+  unbiased estimate comes from the single test evaluation in Experiment 4.
+
+### Decision
+Carry the tuned Random Forest, SVM, KNN and Logistic Regression into Experiment 4
+(threshold and cost analysis); the final model is chosen there.
