@@ -570,3 +570,53 @@ ROC-AUC (out-of-fold): RF 0.7421, SVM 0.7246, KNN 0.7241, LR 0.7185.
 ### Decision
 Final model: tuned Random Forest with threshold 0.3622, fixed before the test set
 is used. It is evaluated once on the test set in Experiment 4b.
+
+## 14. Experiment 4b — Final Evaluation on the Test Set
+
+### Setup
+- Model and threshold fixed in section 13 before this step: tuned Random Forest,
+  threshold 0.3622 (read from `exp4a_thresholds.csv`, not typed by hand).
+- Model trained on all 8,708 training modules; evaluated once on the 2,177 untouched
+  test modules (421 defective).
+- 95% confidence intervals from 1,000 bootstrap resamples of the test set (seed 42).
+- Outputs: `results/tables/exp4b_test_results.csv`, `exp4b_test_predictions.csv`,
+  `exp4b_final_model.json`, `results/figures/exp4b_test_evaluation.png`.
+  The fitted model is saved to `models/final_model.joblib` (not tracked by Git;
+  re-created by running `python -m src.exp4b_final_test`).
+
+### Results (test set)
+
+| Rule | Threshold | Precision | Recall | F1 | Flagged | TP | FP | FN | TN | Cost |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| chosen (validation) | 0.3622 | 0.2653 | 0.7720 | 0.3949 | 56.3% | 325 | 900 | 96 | 856 | 1380 |
+| default 0.5 (reference) | 0.5000 | 0.3524 | 0.5986 | 0.4437 | 32.8% | 252 | 463 | 169 | 1293 | 1308 |
+| flag nothing | — | — | 0.0000 | — | 0% | 0 | 0 | 421 | 1756 | 2105 |
+| flag everything | — | 0.1934 | 1.0000 | 0.3241 | 100% | 421 | 1756 | 0 | 0 | 1756 |
+
+- ROC-AUC 0.7117 (95% CI 0.6835–0.7413); PR-AUC 0.4136 (base rate 0.1934).
+- Recall 0.772 (95% CI 0.732–0.813); precision 0.265 (95% CI 0.242–0.290).
+- Brier score 0.1916.
+
+### Observations
+- Test ROC-AUC (0.712) is 0.03 below the cross-validated 0.742, as expected from
+  selecting the best of many settings and from the smaller test set.
+- On the test set the validation-chosen threshold cost 72 more than 0.5 (1,380 vs
+  1,308), but the bootstrap interval of this difference (−21 to 161) includes zero,
+  consistent with the flat cost curve in section 13. The threshold is **not** changed
+  after seeing the test set, because that would turn the test set into validation data.
+- Both thresholds beat the trivial rules (flag everything 1,756; flag nothing 2,105).
+- The scores are not calibrated probabilities: in every reliability bin the observed
+  defect rate is below the mean score (e.g. scores near 0.6 → about 37% defective),
+  an effect of `class_weight="balanced"`. The application therefore shows a risk score,
+  not a probability.
+
+### Failure cases
+- Missed defective modules are small (median loc 11, v(g) 2), the same profile as
+  correctly cleared modules (median loc 10, v(g) 2): the metrics carry no signal that
+  separates a small defective module from a small clean one.
+- The ten most confident misses are two groups of identical tiny modules (loc 5 and
+  loc 4, v(g) 1), all scored 0.09–0.10.
+- False alarms are larger modules (median loc 36, v(g) 5): the model treats size as
+  risk, which is correct on average but not for every large module.
+- Halstead-zero modules (211 in the test set) are handled well (ROC-AUC 0.775,
+  recall 0.94) because they tend to be large.
