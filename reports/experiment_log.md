@@ -428,3 +428,47 @@ MI top 10 (whole training set): `loc`, `t`, `e`, `v`, `total_Op`, `n`, `lOBlank`
 The redundancy-pruned 15-feature set is adopted for the following experiments:
 same performance with fewer, non-redundant inputs. The mutual-information filter and
 PCA are not used.
+
+## 11. Experiment 3a — Underfitting and Overfitting (Validation Curves)
+
+### Question
+How do model complexity hyperparameters move a model between underfitting and
+overfitting?
+
+### Setup
+- 15 features (redundancy-pruned, section 10); pipeline: drop derived features →
+  median imputation → standard scaling → classifier (`src/features.py`).
+- `validation_curve` with 5-fold StratifiedGroupKFold on the training set (seed 42),
+  ROC-AUC on the training and validation part of every fold. Test set not used.
+- KNN: k = 1 … 1,601. Decision Tree (Gini, balanced): max_depth = 1 … 25.
+  Logistic Regression (balanced): alpha = 0.01 … 100,000 (`alpha = 1/C`; `C` is
+  deprecated in scikit-learn 1.10).
+- Figure: `results/figures/exp3_validation_curves.png`.
+
+### Results (ROC-AUC, selected values)
+
+| Model | Setting | Train | Validation | Gap | Regime |
+|---|---|---:|---:|---:|---|
+| KNN | k = 1 | 0.9650 | 0.6011 | 0.3639 | overfitting |
+| KNN | k = 201 | 0.7315 | 0.7160 | 0.0155 | best |
+| KNN | k = 1,601 | 0.7021 | 0.7007 | 0.0013 | underfitting |
+| Decision Tree | depth 1 | 0.6653 | 0.6610 | 0.0043 | underfitting |
+| Decision Tree | depth 4 | 0.7416 | 0.7142 | 0.0274 | best |
+| Decision Tree | depth 25 | 0.9985 | 0.5826 | 0.4159 | overfitting |
+| Logistic Regression | alpha = 10 | 0.7216 | 0.7187 | 0.0029 | best |
+| Logistic Regression | alpha = 100,000 | 0.6883 | 0.6880 | 0.0003 | underfitting |
+
+### Observations
+- KNN with k = 1 memorises the training data (train 0.965); training is below 1.0
+  only because duplicate modules carry conflicting labels. Increasing k smooths the
+  vote: validation peaks at k = 201, then both scores fall together (underfitting).
+- The Decision Tree underfits at depth 1, is best at depth 4, and overfits strongly
+  beyond depth 6 (depth 25: train 0.999, validation 0.583).
+- Logistic Regression never overfits (gap ≤ 0.004): a linear model with 15 inputs
+  cannot memorise the data. Strong regularization only causes underfitting.
+- The default settings used in section 7 (k = 5, unlimited depth) were in the
+  overfitting region, which explains their large gaps there.
+
+### Decision
+Search ranges for the hyperparameter tuning step: KNN k around 25–401, Decision
+Tree depth 2–8, Logistic Regression alpha 0.1–100.
