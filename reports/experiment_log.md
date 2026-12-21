@@ -620,3 +620,51 @@ is used. It is evaluated once on the test set in Experiment 4b.
   risk, which is correct on average but not for every large module.
 - Halstead-zero modules (211 in the test set) are handled well (ROC-AUC 0.775,
   recall 0.94) because they tend to be large.
+## 15. Experiment 5 — Robustness to Missing Values, Noise and Shift
+
+### Setup
+- Final model and threshold unchanged (tuned Random Forest, 0.3622). Only **copies**
+  of the test set were perturbed; the model was not refitted.
+- Perturbations (random ones repeated 5 times with seeds 42–46, results averaged):
+  - missing values: a share of the 15 model-feature cells set to missing (imputed
+    with the training median by the pipeline);
+  - measurement noise: every value multiplied by (1 + N(0, σ)), clipped at 0;
+  - size shift: line and token counts multiplied by a factor 0.5–2 (covariate shift,
+    e.g. a different line-counting tool or coding style);
+  - Halstead extraction failure: Halstead metrics set to 0 for a share of modules
+    (the data error found in section 9);
+  - one feature entirely missing, for each of the 15 features.
+- Outputs: `results/tables/exp5_robustness.csv`, `exp5_single_feature_missing.csv`,
+  `results/figures/exp5_robustness.png`.
+
+### Results (clean test set: ROC-AUC 0.7117, recall 0.772, flagged 56.3%)
+
+| Perturbation | Level | ROC-AUC | Recall | Flagged | Cost/module |
+|---|---:|---:|---:|---:|---:|
+| Missing values | 10% | 0.6986 | 0.7838 | 58.5% | 0.6423 |
+| Missing values | 50% | 0.6364 | 0.8361 | 70.6% | 0.7030 |
+| Noise | σ = 0.1 | 0.7093 | 0.7777 | 56.1% | 0.6258 |
+| Noise | σ = 0.5 | 0.6900 | 0.7411 | 52.9% | 0.6359 |
+| Size shift | ×0.5 | 0.7035 | 0.5796 | 32.5% | 0.6192 |
+| Size shift | ×2 | 0.6900 | 0.8670 | 71.5% | 0.6757 |
+| Halstead failure | 100% of modules | 0.7063 | 0.8480 | 64.3% | 0.6256 |
+| `lOBlank` missing | — | 0.6678 | 0.8361 | 73.1% | 0.7281 |
+| `loc` missing | — | 0.6801 | 0.7672 | 57.8% | 0.6550 |
+
+### Observations
+- Noise: robust (σ = 0.5 lowers ROC-AUC by 0.02 only).
+- Missing values: graceful degradation (−0.013 at 10%, −0.075 at 50%); more modules
+  are flagged because median imputation makes modules look alike.
+- Size shift is the main failure case: ranking quality barely changes (ROC-AUC
+  0.69–0.71), but the share of modules flagged ranges from 32% to 71% because the
+  threshold and the tree splits are tied to JM1's absolute sizes. The model gives no
+  warning when this happens; the threshold must be re-selected on data from a new
+  project.
+- Halstead extraction failure has almost no effect (−0.005 even for all modules):
+  the model relies mainly on line counts.
+- The most important single features are `lOBlank` (−0.044) and `loc` (−0.032); every
+  other feature costs less than 0.006, because its information is duplicated.
+
+### Decision
+The application warns when inputs are outside the training range and states that
+the threshold is calibrated for JM1-style measurements only.
