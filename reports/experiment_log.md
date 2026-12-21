@@ -519,3 +519,54 @@ value, 0.6947). Both ranges were widened; the optima moved inside the grid
 ### Decision
 Carry the tuned Random Forest, SVM, KNN and Logistic Regression into Experiment 4
 (threshold and cost analysis); the final model is chosen there.
+
+
+## 13. Experiment 4a — Threshold Selection from Error Costs
+
+### Question
+Which decision threshold minimises the expected error cost on validation data, and
+which tuned model has the lowest cost?
+
+### Setup
+- Error costs: false negative = 5, false positive = 1 (a missed defective module
+  reaches users; a false alarm costs only review time).
+- Out-of-fold scores on the 8,708 training modules with `cross_val_predict`
+  (5-fold StratifiedGroupKFold, seed 42); every module is scored by a model that did
+  not see it. Test set not used.
+- Tuned models from `exp3b_best_params.json` via `src/tuned_models.py`.
+  Random Forest, KNN and Logistic Regression use `predict_proba`; SVM uses
+  `decision_function` (default threshold 0).
+- Every distinct score value was tried as a threshold (predict defective if
+  score ≥ threshold); the one with the lowest `5·FN + 1·FP` was kept.
+- Outputs: `results/tables/exp4a_thresholds.csv`, `exp4a_oof_scores.csv`,
+  `results/figures/exp4a_roc_cost.png`.
+
+### Results (out-of-fold, 8,708 modules, 1,685 defective)
+
+| Model | Rule | Threshold | Precision | Recall | F1 | Flagged | FN | FP | Cost |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Random Forest | default | 0.5000 | 0.3646 | 0.6018 | 0.4541 | 31.9% | 671 | 1767 | 5122 |
+| Random Forest | cost-optimal | 0.3622 | 0.2905 | 0.8350 | 0.4310 | 55.6% | 278 | 3437 | **4827** |
+| SVM | default | 0.0000 | 0.3806 | 0.4955 | 0.4305 | 25.2% | 850 | 1359 | 5609 |
+| SVM | cost-optimal | −0.5425 | 0.3062 | 0.7199 | 0.4296 | 45.5% | 472 | 2749 | 5109 |
+| KNN | default | 0.5000 | 0.6923 | 0.0481 | 0.0899 | 1.3% | 1604 | 36 | 8056 |
+| KNN | cost-optimal | 0.1660 | 0.3075 | 0.7193 | 0.4308 | 45.3% | 473 | 2730 | 5095 |
+| Logistic Regression | default | 0.5000 | 0.3569 | 0.5792 | 0.4416 | 31.4% | 709 | 1759 | 5304 |
+| Logistic Regression | cost-optimal | 0.4554 | 0.3104 | 0.6896 | 0.4281 | 43.0% | 523 | 2582 | 5197 |
+
+Reference: flag nothing = 8,425; flag everything = 7,023.
+ROC-AUC (out-of-fold): RF 0.7421, SVM 0.7246, KNN 0.7241, LR 0.7185.
+
+### Observations
+- Lowering the Random Forest threshold from 0.5 to 0.362 raises recall from 0.60 to
+  0.835: 393 more defects are caught (worth 1,965) for 1,670 more false alarms.
+- KNN is unusable at 0.5 (recall 0.05) because it has no class weighting; its optimal
+  threshold 0.166 is almost exactly the theoretical cost threshold 1/(1+5) = 0.167.
+- F1 is highest at the default thresholds, but F1 ignores the 5:1 cost ratio and is
+  therefore not the selection criterion.
+- The Random Forest cost curve is flat between about 40% and 56% flagged
+  (0.554–0.57 per module), so the chosen threshold is not fragile.
+
+### Decision
+Final model: tuned Random Forest with threshold 0.3622, fixed before the test set
+is used. It is evaluated once on the test set in Experiment 4b.
