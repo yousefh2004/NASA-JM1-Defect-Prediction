@@ -121,6 +121,19 @@ lines, complexity 5). The model therefore encodes "larger and more complex means
 which holds on average but cannot detect defects in small modules. Modules whose Halstead
 metrics are all zero (an extraction error) were handled well (recall 0.94).
 
+### 6.4 Robustness
+Perturbed copies of the test set were scored by the unchanged final model
+(`results/figures/exp5_robustness.png`). The model is robust to measurement noise
+(ROC-AUC −0.02 at 50% multiplicative noise) and degrades gradually with missing values
+(−0.013 at 10% and −0.075 at 50% of cells missing, imputed with the training median).
+Setting the Halstead metrics to zero, the extraction error found in the data, changes
+ROC-AUC by less than 0.006, which confirms that the model relies mainly on line counts;
+removing `lOBlank` or `loc` entirely costs 0.044 and 0.032. The main failure case is a
+size shift: multiplying line and token counts by 0.5 or 2 leaves the ranking almost
+intact (ROC-AUC 0.69–0.71) but changes the share of flagged modules from 32% to 71%,
+because the threshold is tied to JM1's absolute sizes. The threshold must therefore be
+re-selected before the model is used on another project.
+
 ## 7. Application
 
 ## 8. Limitations
