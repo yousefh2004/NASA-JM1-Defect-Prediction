@@ -88,6 +88,18 @@ optima lie inside them. The top three models differ by less than 0.02, about twi
 fold standard deviation, so the final choice is made in Section 6 using error costs.
 
 ## 6. Final Evaluation and Error Analysis
+### 6.1 Threshold Selection from Error Costs
+A missed defective module (false negative) was assigned five times the cost of a false
+alarm. Out-of-fold scores from 5-fold group CV on the training set were used to choose,
+for each tuned model, the threshold minimising `5·FN + 1·FP`
+(`results/figures/exp4a_roc_cost.png`). The tuned Random Forest had both the highest
+out-of-fold ROC-AUC (0.742) and the lowest cost (4,827, against 7,023 for flagging every
+module and 8,425 for flagging none). Its cost-optimal threshold of 0.362 raises recall
+from 0.60 to 0.835 at the price of precision falling from 0.36 to 0.29. The cost curve is
+flat around the optimum, so the choice is not sensitive to small threshold changes. KNN,
+which has no class weighting, reaches a recall of only 0.05 at 0.5; its optimal threshold
+of 0.166 matches the theoretical value 1/(1+5). The model and threshold were fixed
+before the test set was used.
 
 ## 7. Application
 
