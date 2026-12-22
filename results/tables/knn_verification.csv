@@ -1,0 +1,6 @@
+k,same_prediction_%,rows_with_tie,differences_outside_ties,max_proba_difference,scratch_seconds,sklearn_seconds
+1,99.25,200,0,1.0,4.8,0.06
+3,99.14,373,0,1.0,3.56,0.02
+5,99.25,372,0,0.8,3.65,0.03
+15,100.0,379,0,0.2,3.59,0.03
+51,100.0,417,0,0.0588,3.39,0.05

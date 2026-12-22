@@ -1,0 +1,21 @@
+{
+  "model": "Random Forest",
+  "parameters": {
+    "max_depth": 10,
+    "max_features": "sqrt",
+    "min_samples_leaf": 5
+  },
+  "threshold": 0.3622,
+  "cost_fn": 5,
+  "cost_fp": 1,
+  "test_roc_auc": 0.7117,
+  "test_roc_auc_ci95": [
+    0.6835,
+    0.7413
+  ],
+  "test_pr_auc": 0.4136,
+  "test_brier": 0.1916,
+  "test_recall": 0.772,
+  "test_precision": 0.2653,
+  "train_defect_rate": 0.1935
+}

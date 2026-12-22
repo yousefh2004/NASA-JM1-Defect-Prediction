@@ -1,0 +1,3 @@
+model,random_folds_roc_auc,group_folds_roc_auc,optimism
+"Random Forest (default, 21 features)",0.7476,0.7255,0.022
+"Random Forest (tuned, 15 features)",0.7548,0.7428,0.012
