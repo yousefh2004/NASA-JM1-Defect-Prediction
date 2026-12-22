@@ -30,6 +30,14 @@ system written in C, 21 static code metrics, 19.35% defective. The original file
 | `reports/experiment_log.md` | experiment log, including unsuccessful trials |
 | `app.py` | Streamlit decision-support application |
 
+## Source code (`src/`)
+| Group | Files | Role |
+|---|---|---|
+| Shared modules | `load_data.py`, `preprocess_data.py`, `features.py`, `models.py`, `tuned_models.py` | loading, group-aware split, pipelines, classifiers, tuned models |
+| KNN from scratch | `knn_scratch.py`, `verify_knn.py`, `trace_knn.py` | implementation, check against scikit-learn, step-by-step trace |
+| Data analysis | `inspect_data.py`, `visualize_data.py`, `analyze_correlation.py`, `analyze_outliers.py`, `analyze_split_overlap.py`, `compare_group_split.py`, `build_data_dictionary.py` | data checks, figures, duplicate leakage, data dictionary |
+| Experiments | `exp0_default_models.py` … `exp5_robustness.py`, `leakage_check.py` | Experiments 0–5 and the leakage measurement |
+
 ## Setup
 Python 3.12. From the repository root:
 
