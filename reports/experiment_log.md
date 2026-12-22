@@ -698,3 +698,27 @@ the threshold is calibrated for JM1-style measurements only.
 | loc 5,000, all Halstead 0 | 0.583 | Flag for review | — | outside range (`loc`); Halstead all 0 |
 
 A cold start without the saved model retrained it and gave the same score (0.463).
+
+
+## 17. Leakage Check and Full Reproduction
+
+### Leakage check (`src/leakage_check.py`)
+25.0% of the training modules (2,178 of 8,708) share their complete feature vector with
+another module. Cross-validation on the training set with ordinary random folds
+(StratifiedKFold) was compared with the group folds used everywhere in the project.
+
+| Model | Random folds | Group folds | Optimism |
+|---|---:|---:|---:|
+| Random Forest (default, 21 features) | 0.7476 | 0.7255 | +0.022 |
+| Random Forest (tuned, 15 features) | 0.7548 | 0.7428 | +0.012 |
+
+Random folds overestimate ROC-AUC because copies of a module land in both the training
+and the validation part. The deeper default forest memorises more and gains more from
+the leak. Table: `results/tables/leakage_check.csv`.
+
+### Full reproduction
+All scripts were re-run in README order on a clean copy of `develop` on a second
+computer. Every committed result was reproduced. The only differences were run-time
+columns and the fourth decimal of a few rows: KNN (exact distance ties) and the PCA
+Random Forest PR-AUC (0.3836 vs 0.3837, floating-point rounding).
+
