@@ -1,6 +1,22 @@
 # Software Defect Prediction on NASA JM1 — Technical Report
 
 ## 1. Problem and Decision
+Software teams cannot review or test every module with the same effort. This project
+supports one decision: **which modules of a C code base should be prioritised for code
+review and extra testing**, using only static code metrics that can be computed
+automatically before release. A module is predicted *defective* if it is likely to have
+at least one reported defect.
+
+Missing a defective module (false negative) is assumed to cost five times as much as
+reviewing a clean module unnecessarily (false positive). Accuracy is therefore not used:
+a model that flags nothing reaches 80.7% accuracy and finds no defects. Models are
+compared by ROC-AUC and PR-AUC (ranking quality), and the final decision threshold
+minimises the error cost `5·FN + 1·FP`.
+
+**Result.** The final model, a tuned Random Forest on 15 features with a threshold of
+0.362, reached a test ROC-AUC of 0.712 (95% CI 0.684–0.741). It found 77% of the
+defective test modules while flagging 56% of all modules (precision 0.27), for an error
+cost of 1,380, against 1,756 for reviewing every module and 2,105 for reviewing none.
 
 ## 2. Data
 JM1 comes from the NASA Metrics Data Program (PROMISE repository) and describes 10,885
@@ -17,7 +33,31 @@ a median of 30 lines of code, which indicates failed metric extraction; these mo
 have a higher defect rate (24.4% vs 18.6%). All features are right-skewed (skewness
 up to 46) and IQR flags up to 14.5% of values as outliers; outliers were kept because
 large modules are genuine.
+
 ## 3. Preprocessing and Leakage Prevention
+**Pipeline.** Every model is a scikit-learn `Pipeline`: drop the six derived features
+(Section 5.2) → median imputation (25 missing values in 5 records) → standard scaling →
+classifier. The pipeline is fitted on the training part of each cross-validation fold
+only, so imputation medians and scaling statistics never see validation or test data.
+No records were removed: outliers are genuine large modules (Section 2), and class
+imbalance is handled with balanced class weights and a cost-based threshold instead of
+resampling.
+
+**Duplicate leakage.** 25% of the training modules (2,178 of 8,708) share their complete
+feature vector with at least one other module, and 88 such groups carry conflicting
+labels. A plain stratified 80/20 split placed 501 test modules (23%) into groups that also
+occurred in training, so the model would partly be tested on modules it had memorised.
+
+**Group-aware split.** Modules with identical feature vectors form one group (8,824
+groups). `StratifiedGroupKFold` (5 folds, shuffled, seed 42) keeps every group on one
+side; its first fold is the fixed 80/20 holdout: 8,708 training and 2,177 test modules,
+19.35% and 19.34% defective, with no shared groups. The same group folds are used for
+every cross-validation in the project. The test set was used once, in Section 6.2.
+
+**Measured effect.** Cross-validation with ordinary random folds overestimates ROC-AUC:
+0.748 instead of 0.726 for the default Random Forest (+0.022) and 0.755 instead of 0.743
+for the tuned one (+0.012). The less a model memorises, the smaller the optimism
+(`results/tables/leakage_check.csv`).
 
 ## 4. Models
 
@@ -135,7 +175,6 @@ because the threshold is tied to JM1's absolute sizes. The threshold must theref
 re-selected before the model is used on another project.
 
 ## 7. Application
-## 7. Application
 A Streamlit application (`app.py`) supports one decision: whether a module should be
 prioritised for review. The user enters the 15 model features of a module, pre-filled
 with training medians. The app shows a risk score, the fixed threshold (0.362) and the
@@ -149,5 +188,38 @@ when all Halstead metrics are zero (Section 2) or when the module has fewer than
 threshold must be re-selected before the tool is used on another project.
 
 ## 8. Limitations
+- **One project, one language.** All data come from JM1, a single NASA C system from the
+  early 2000s. Transfer to other projects was not tested; Section 6.4 shows that a change
+  in how lines are counted moves the share of flagged modules from 32% to 71%, so the
+  threshold must be re-selected on local data.
+- **Label quality.** `defects` records reported defects only. 88 groups of identical
+  modules have conflicting labels, which caps achievable accuracy, and 12% of modules have
+  failed Halstead extraction.
+- **Limited signal.** Static metrics mainly measure size and complexity. The model ranks
+  modules only moderately well (ROC-AUC 0.71) and cannot find defects in small modules
+  (Section 6.3).
+- **Uncalibrated scores.** Balanced class weights inflate the scores, so they are shown as
+  risk scores, not probabilities.
+- **Assumed costs.** The 5:1 cost ratio is an assumption; another ratio gives another
+  threshold (change `COST_FN` in `src/exp4a_threshold.py`).
+- **Small test set.** With 2,177 test modules the ROC-AUC interval is about ±0.03, and the
+  difference between the chosen threshold and 0.5 is not statistically clear.
+- **Selection optimism.** The best grid-search score (0.743) was 0.03 above the test
+  result because it is the maximum over many settings.
 
 ## 9. Reproducibility
+- **Environment.** Python 3.12 with the exact package versions in `requirements.txt`.
+- **Randomness.** Every split, model and resampling uses seed 42. A full re-run of all
+  scripts on a second computer reproduced every result; the only differences were run
+  times and the fourth decimal of a few KNN and PCA rows (exact distance ties between
+  duplicate modules and floating-point rounding).
+- **Order.** The scripts read each other's outputs and must run in this order:
+  `exp0_default_models`, `exp1_scaling`, `exp2_feature_selection`,
+  `exp3_validation_curves`, `exp3b_tuning` (writes `exp3b_best_params.json`),
+  `exp4a_threshold`, `exp4b_final_test` (saves `models/final_model.joblib`),
+  `exp5_robustness`, `leakage_check`. Each runs with `python -m src.<name>`; the README
+  lists all commands.
+- **Runtime.** `exp3b_tuning` is the slowest step: about 2.5 minutes on a 20-core desktop
+  and about 20 minutes on a laptop. Every other script finishes in under two minutes.
+- **Untracked file.** The fitted model is not stored in Git (`*.joblib` is ignored). It is
+  re-created by `exp4b_final_test`, or by the application on its first start.
